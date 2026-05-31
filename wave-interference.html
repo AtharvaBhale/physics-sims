@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wave Interference — Ripple Tank</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;1,300&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #000d1a;
+    --panel: rgba(0,15,35,0.9);
+    --border: rgba(0,180,255,0.15);
+    --accent: #00b4ff;
+    --accent2: #ff6b35;
+    --accent3: #00ffaa;
+    --text: #a0c8e0;
+    --dim: #2a4560;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 300;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    gap: 20px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,180,255,0.5);
+  }
+
+  .logo span { color: var(--accent2); }
+
+  .top-subtitle {
+    font-size: 0.55rem;
+    color: var(--dim);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .top-stats {
+    margin-left: auto;
+    display: flex;
+    gap: 24px;
+  }
+
+  .top-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+  }
+
+  .top-stat-label { font-size: 0.5rem; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; }
+  .top-stat-val { font-size: 0.85rem; color: var(--accent); }
+
+  .workspace {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  canvas#sim {
+    flex: 1;
+    display: block;
+    cursor: crosshair;
+    image-rendering: pixelated;
+  }
+
+  .side {
+    width: 230px;
+    min-width: 230px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    gap: 16px;
+    overflow-y: auto;
+    backdrop-filter: blur(10px);
+  }
+
+  .sec-title {
+    font-size: 0.5rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 10px;
+  }
+
+  .source-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .source-card {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px;
+    background: rgba(0,180,255,0.03);
+    transition: border-color 0.2s;
+    cursor: pointer;
+  }
+
+  .source-card:hover, .source-card.selected {
+    border-color: var(--accent);
+    background: rgba(0,180,255,0.07);
+  }
+
+  .source-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .source-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .source-name {
+    font-size: 0.65rem;
+    flex: 1;
+  }
+
+  .source-active {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: transparent;
+    border: 1px solid var(--dim);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .source-active.on { background: var(--accent3); border-color: var(--accent3); }
+
+  .mini-slider {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 4px;
+  }
+
+  .mini-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.55rem;
+    color: var(--text);
+  }
+
+  .mini-val { color: var(--accent2); }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2px;
+    background: var(--dim);
+    outline: none;
+    border-radius: 1px;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+
+  .divider { height: 1px; background: var(--border); }
+
+  .ctrl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+
+  .ctrl-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.6rem;
+  }
+
+  .ctrl-val { color: var(--accent); }
+
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  button {
+    padding: 7px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.55rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 3px;
+  }
+
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.active { background: var(--accent); color: #000d1a; border-color: var(--accent); }
+  button.full { grid-column: 1 / -1; }
+
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.55rem;
+    color: var(--dim);
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  .info-box {
+    border: 1px solid var(--border);
+    padding: 10px;
+    border-radius: 4px;
+    font-size: 0.58rem;
+    line-height: 1.7;
+    color: var(--dim);
+    margin-top: auto;
+  }
+
+  .pattern-display {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+
+  canvas#mini { width: 100%; height: 60px; display: block; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div>
+    <div class="logo">Wave<span>Lab</span></div>
+    <div class="top-subtitle">2D Interference Simulator</div>
+  </div>
+  <div class="top-stats">
+    <div class="top-stat">
+      <div class="top-stat-label">Sources</div>
+      <div class="top-stat-val" id="ts-n">2</div>
+    </div>
+    <div class="top-stat">
+      <div class="top-stat-label">λ (avg)</div>
+      <div class="top-stat-val" id="ts-lam">—</div>
+    </div>
+    <div class="top-stat">
+      <div class="top-stat-label">Δφ</div>
+      <div class="top-stat-val" id="ts-phi">0°</div>
+    </div>
+    <div class="top-stat">
+      <div class="top-stat-label">t (s)</div>
+      <div class="top-stat-val" id="ts-t">0</div>
+    </div>
+  </div>
+</div>
+
+<div class="workspace">
+  <canvas id="sim"></canvas>
+
+  <div class="side">
+    <div>
+      <div class="sec-title">Wave Sources</div>
+      <div class="source-list" id="source-list"></div>
+      <div class="btn-grid" style="margin-top:10px;">
+        <button id="btn-add">+ Add</button>
+        <button id="btn-remove">− Remove</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="sec-title">Global Controls</div>
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span>Damping</span><span class="ctrl-val" id="cv-damp">0.002</span></div>
+        <input type="range" id="sl-damp" min="0.0005" max="0.02" step="0.0005" value="0.002">
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span>Resolution</span><span class="ctrl-val" id="cv-res">3</span></div>
+        <input type="range" id="sl-res" min="1" max="6" step="1" value="3">
+      </div>
+      <div class="ctrl-row">
+        <div class="ctrl-label"><span>Speed ×</span><span class="ctrl-val" id="cv-speed">1.0</span></div>
+        <input type="range" id="sl-speed" min="0.2" max="3" step="0.1" value="1.0">
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="sec-title">Colormap</div>
+      <div class="btn-grid">
+        <button class="active" id="cm-wave">Ocean</button>
+        <button id="cm-heat">Heat</button>
+        <button id="cm-plasma">Plasma</button>
+        <button id="cm-bw">B&W</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="sec-title">Presets</div>
+      <div class="btn-grid">
+        <button id="pr-double">Double Slit</button>
+        <button id="pr-ring">Ring</button>
+        <button id="pr-grid">Grid 3×3</button>
+        <button id="pr-line">Line Array</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="sec-title">Intensity Profile</div>
+      <div class="pattern-display">
+        <canvas id="mini"></canvas>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title">Actions</div>
+      <div class="btn-grid">
+        <button id="btn-pause">Pause</button>
+        <button id="btn-clear" class="full" style="grid-column:2">Clear</button>
+        <button id="btn-snapshot" class="full">Snapshot</button>
+      </div>
+    </div>
+
+    <div class="info-box">
+      Click canvas to place sources.<br>
+      Drag sources to reposition.<br>
+      Constructive (bright) and destructive (dark) interference emerge from Huygens' principle.
+    </div>
+  </div>
+</div>
+
+<script>
+const sim = document.getElementById('sim');
+const ctx = sim.getContext('2d');
+const mini = document.getElementById('mini');
+const mctx = mini.getContext('2d');
+
+let W, H, RES = 3;
+let gW, gH;
+let grid, prevGrid, nextGrid;
+let imageData, pixels;
+
+let paused = false;
+let simTime = 0;
+let simSpeed = 1.0;
+let damping = 0.002;
+let colormap = 'wave';
+
+// ── Sources ────────────────────────────────────────────────────────────────
+const SOURCE_COLORS = ['#00b4ff','#ff6b35','#00ffaa','#ff4488','#ffcc00','#cc88ff'];
+
+class Source {
+  constructor(wx, wy, freq, amp, phase, active = true) {
+    this.wx = wx; this.wy = wy;   // world [0,1]
+    this.freq = freq;
+    this.amp = amp;
+    this.phase = phase;
+    this.active = active;
+    this.color = SOURCE_COLORS[0];
+    this.dragging = false;
+  }
+  gx() { return Math.floor(this.wx * gW); }
+  gy() { return Math.floor(this.wy * gH); }
+}
+
+let sources = [];
+let selectedSource = null;
+
+function makeSources(list) {
+  sources = list.map((s, i) => {
+    const src = new Source(s.wx, s.wy, s.freq ?? 0.08, s.amp ?? 1.0, s.phase ?? 0);
+    src.color = SOURCE_COLORS[i % SOURCE_COLORS.length];
+    return src;
+  });
+  clearGrid();
+  renderSourceList();
+}
+
+// Presets
+function presetDouble() {
+  makeSources([
+    { wx: 0.4, wy: 0.5, freq: 0.07, amp: 1, phase: 0 },
+    { wx: 0.6, wy: 0.5, freq: 0.07, amp: 1, phase: 0 },
+  ]);
+}
+function presetRing() {
+  const n = 6, cx = 0.5, cy = 0.5, r = 0.25;
+  const list = Array.from({ length: n }, (_, i) => ({
+    wx: cx + r * Math.cos(i / n * Math.PI * 2),
+    wy: cy + r * Math.sin(i / n * Math.PI * 2),
+    freq: 0.065, amp: 0.8, phase: i / n * Math.PI * 2,
+  }));
+  makeSources(list);
+}
+function presetGrid() {
+  const list = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    list.push({ wx: 0.25 + i * 0.25, wy: 0.25 + j * 0.25, freq: 0.07, amp: 0.6, phase: 0 });
+  }
+  makeSources(list);
+}
+function presetLine() {
+  const n = 5;
+  const list = Array.from({ length: n }, (_, i) => ({
+    wx: 0.5,
+    wy: 0.15 + (i / (n - 1)) * 0.7,
+    freq: 0.07,
+    amp: 0.8,
+    phase: i * Math.PI / 3,
+  }));
+  makeSources(list);
+}
+
+// ── Grid ───────────────────────────────────────────────────────────────────
+function setupGrid() {
+  gW = Math.floor(W / RES);
+  gH = Math.floor(H / RES);
+  grid = new Float32Array(gW * gH);
+  prevGrid = new Float32Array(gW * gH);
+  nextGrid = new Float32Array(gW * gH);
+  imageData = ctx.createImageData(W, H);
+  pixels = imageData.data;
+}
+
+function clearGrid() {
+  if (!grid) return;
+  grid.fill(0); prevGrid.fill(0); nextGrid.fill(0);
+}
+
+// ── Wave equation step ─────────────────────────────────────────────────────
+const C = 0.45; // wave speed, must be < 1/sqrt(2) for stability
+
+function stepWave() {
+  const c2 = C * C;
+
+  for (let y = 1; y < gH - 1; y++) {
+    for (let x = 1; x < gW - 1; x++) {
+      const i = y * gW + x;
+      const lap = grid[i-1] + grid[i+1] + grid[i-gW] + grid[i+gW] - 4 * grid[i];
+      nextGrid[i] = (2 - damping) * grid[i] - (1 - damping) * prevGrid[i] + c2 * lap;
+    }
+  }
+
+  // Drive sources
+  for (const src of sources) {
+    if (!src.active) continue;
+    const gx = src.gx(), gy = src.gy();
+    if (gx < 1 || gx >= gW - 1 || gy < 1 || gy >= gH - 1) continue;
+    const val = src.amp * Math.sin(2 * Math.PI * src.freq * simTime + src.phase);
+    nextGrid[gy * gW + gx] = val;
+  }
+
+  // Absorbing boundary (sponge layer)
+  const sponge = 8;
+  for (let y = 0; y < gH; y++) {
+    for (let x = 0; x < gW; x++) {
+      const bx = Math.min(x, gW - 1 - x);
+      const by = Math.min(y, gH - 1 - y);
+      const b = Math.min(bx, by);
+      if (b < sponge) {
+        const fade = (b / sponge) ** 2;
+        const i = y * gW + x;
+        nextGrid[i] *= fade;
+      }
+    }
+  }
+
+  const tmp = prevGrid;
+  prevGrid = grid;
+  grid = nextGrid;
+  nextGrid = tmp;
+}
+
+// ── Rendering ──────────────────────────────────────────────────────────────
+function colormapWave(v) {
+  // v in [-1,1]
+  const t = (v + 1) / 2; // [0,1]
+  if (t < 0.5) {
+    const u = t * 2;
+    return [Math.floor(u * 10), Math.floor(30 + u * 80), Math.floor(100 + u * 155)];
+  } else {
+    const u = (t - 0.5) * 2;
+    return [Math.floor(u * 255), Math.floor(110 + u * 145), Math.floor(255 - u * 100)];
+  }
+}
+
+function colormapHeat(v) {
+  const t = (v + 1) / 2;
+  return [
+    Math.floor(Math.min(t * 3, 1) * 255),
+    Math.floor(Math.max(0, Math.min((t - 0.33) * 3, 1)) * 255),
+    Math.floor(Math.max(0, Math.min((t - 0.67) * 3, 1)) * 255),
+  ];
+}
+
+function colormapPlasma(v) {
+  const t = (v + 1) / 2;
+  const r = Math.floor(Math.sin(t * Math.PI) * 200 + 55);
+  const g = Math.floor(t * 100);
+  const b = Math.floor(Math.cos(t * Math.PI * 0.5) * 255);
+  return [r, g, b];
+}
+
+function colormapBW(v) {
+  const c = Math.floor((v + 1) / 2 * 255);
+  return [c, c, c];
+}
+
+const CMAPS = { wave: colormapWave, heat: colormapHeat, plasma: colormapPlasma, bw: colormapBW };
+
+function render() {
+  const cmap = CMAPS[colormap] || colormapWave;
+  for (let gy = 0; gy < gH; gy++) {
+    for (let gx = 0; gx < gW; gx++) {
+      const v = Math.max(-1, Math.min(1, grid[gy * gW + gx]));
+      const [r, g, b] = cmap(v);
+      for (let dy = 0; dy < RES; dy++) {
+        for (let dx = 0; dx < RES; dx++) {
+          const px = ((gy * RES + dy) * W + (gx * RES + dx)) * 4;
+          pixels[px]     = r;
+          pixels[px + 1] = g;
+          pixels[px + 2] = b;
+          pixels[px + 3] = 255;
+        }
+      }
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+
+  // Draw sources
+  for (const src of sources) {
+    const sx = src.wx * W, sy = src.wy * H;
+    const pulse = 0.5 + 0.5 * Math.sin(2 * Math.PI * src.freq * simTime + src.phase);
+    const r = 6 + pulse * 5;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.strokeStyle = src.active ? src.color : '#555';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(sx, sy, 3, 0, Math.PI * 2);
+    ctx.fillStyle = src.active ? src.color : '#555';
+    ctx.fill();
+  }
+
+  // Mini intensity profile (vertical slice at x=0.5)
+  renderMini();
+}
+
+function renderMini() {
+  mini.width = mini.offsetWidth;
+  mini.height = 60;
+  const mW = mini.width, mH = mini.height;
+  mctx.clearRect(0, 0, mW, mH);
+  mctx.fillStyle = '#000d1a';
+  mctx.fillRect(0, 0, mW, mH);
+
+  const midX = Math.floor(gW / 2);
+  mctx.beginPath();
+  mctx.strokeStyle = '#00b4ff';
+  mctx.lineWidth = 1.5;
+  for (let gy = 0; gy < gH; gy++) {
+    const v = grid[gy * gW + midX];
+    const px = (v + 1) / 2 * mW;
+    const py = gy / gH * mH;
+    gy === 0 ? mctx.moveTo(px, py) : mctx.lineTo(px, py);
+  }
+  mctx.stroke();
+  mctx.strokeStyle = 'rgba(0,180,255,0.2)';
+  mctx.lineWidth = 0.5;
+  mctx.beginPath();
+  mctx.moveTo(mW / 2, 0); mctx.lineTo(mW / 2, mH);
+  mctx.stroke();
+}
+
+// ── Source list UI ─────────────────────────────────────────────────────────
+function renderSourceList() {
+  const list = document.getElementById('source-list');
+  list.innerHTML = '';
+  document.getElementById('ts-n').textContent = sources.length;
+
+  sources.forEach((src, idx) => {
+    const card = document.createElement('div');
+    card.className = 'source-card' + (src === selectedSource ? ' selected' : '');
+
+    const dot = document.createElement('span');
+    dot.className = 'source-dot';
+    dot.style.background = src.color;
+
+    const name = document.createElement('span');
+    name.className = 'source-name';
+    name.textContent = `Source ${idx + 1}`;
+
+    const toggle = document.createElement('span');
+    toggle.className = 'source-active' + (src.active ? ' on' : '');
+    toggle.onclick = e => { e.stopPropagation(); src.active = !src.active; renderSourceList(); };
+
+    const header = document.createElement('div');
+    header.className = 'source-header';
+    header.append(dot, name, toggle);
+    card.appendChild(header);
+
+    // Freq slider
+    const freqRow = document.createElement('div');
+    freqRow.className = 'mini-slider';
+    freqRow.innerHTML = `
+      <div class="mini-label"><span>Frequency</span><span class="mini-val">${(src.freq * 1000).toFixed(0)}</span></div>
+      <input type="range" min="0.02" max="0.18" step="0.005" value="${src.freq}">
+    `;
+    const freqSlider = freqRow.querySelector('input');
+    const freqVal = freqRow.querySelector('.mini-val');
+    freqSlider.oninput = () => { src.freq = parseFloat(freqSlider.value); freqVal.textContent = (src.freq * 1000).toFixed(0); updateTopStats(); };
+    card.appendChild(freqRow);
+
+    // Amp slider
+    const ampRow = document.createElement('div');
+    ampRow.className = 'mini-slider';
+    ampRow.innerHTML = `
+      <div class="mini-label"><span>Amplitude</span><span class="mini-val">${src.amp.toFixed(1)}</span></div>
+      <input type="range" min="0.1" max="2" step="0.1" value="${src.amp}">
+    `;
+    const ampSlider = ampRow.querySelector('input');
+    const ampVal = ampRow.querySelector('.mini-val');
+    ampSlider.oninput = () => { src.amp = parseFloat(ampSlider.value); ampVal.textContent = src.amp.toFixed(1); };
+    card.appendChild(ampRow);
+
+    // Phase slider
+    const phaseRow = document.createElement('div');
+    phaseRow.className = 'mini-slider';
+    phaseRow.innerHTML = `
+      <div class="mini-label"><span>Phase</span><span class="mini-val">${(src.phase / Math.PI * 180).toFixed(0)}°</span></div>
+      <input type="range" min="0" max="${Math.PI * 2}" step="0.05" value="${src.phase}">
+    `;
+    const phaseSlider = phaseRow.querySelector('input');
+    const phaseVal = phaseRow.querySelector('.mini-val');
+    phaseSlider.oninput = () => { src.phase = parseFloat(phaseSlider.value); phaseVal.textContent = (src.phase / Math.PI * 180).toFixed(0) + '°'; updateTopStats(); };
+    card.appendChild(phaseRow);
+
+    card.onclick = () => { selectedSource = src; renderSourceList(); };
+    list.appendChild(card);
+  });
+
+  updateTopStats();
+}
+
+function updateTopStats() {
+  if (sources.length === 0) return;
+  const avgFreq = sources.reduce((a, s) => a + s.freq, 0) / sources.length;
+  const lambda = C / avgFreq;
+  document.getElementById('ts-lam').textContent = lambda.toFixed(1) + 'px';
+
+  if (sources.length >= 2) {
+    const dphi = ((sources[1].phase - sources[0].phase) * 180 / Math.PI) % 360;
+    document.getElementById('ts-phi').textContent = dphi.toFixed(0) + '°';
+  }
+}
+
+// ── Interaction ────────────────────────────────────────────────────────────
+let draggingSrc = null;
+
+sim.addEventListener('mousedown', e => {
+  const rect = sim.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) / W;
+  const my = (e.clientY - rect.top) / H;
+
+  for (const src of sources) {
+    const dx = mx - src.wx, dy = my - src.wy;
+    if (Math.sqrt(dx*dx + dy*dy) < 0.025) {
+      draggingSrc = src;
+      selectedSource = src;
+      renderSourceList();
+      return;
+    }
+  }
+
+  // Add new source on click
+  const src = new Source(mx, my, 0.07, 1.0, 0);
+  src.color = SOURCE_COLORS[sources.length % SOURCE_COLORS.length];
+  sources.push(src);
+  selectedSource = src;
+  renderSourceList();
+});
+
+window.addEventListener('mousemove', e => {
+  if (!draggingSrc) return;
+  const rect = sim.getBoundingClientRect();
+  draggingSrc.wx = Math.max(0.01, Math.min(0.99, (e.clientX - rect.left) / W));
+  draggingSrc.wy = Math.max(0.01, Math.min(0.99, (e.clientY - rect.top) / H));
+});
+
+window.addEventListener('mouseup', () => draggingSrc = null);
+
+// ── Controls ───────────────────────────────────────────────────────────────
+document.getElementById('sl-damp').addEventListener('input', e => {
+  damping = parseFloat(e.target.value);
+  document.getElementById('cv-damp').textContent = damping.toFixed(4);
+});
+
+document.getElementById('sl-res').addEventListener('input', e => {
+  RES = parseInt(e.target.value);
+  document.getElementById('cv-res').textContent = RES;
+  setupGrid();
+  renderSourceList();
+});
+
+document.getElementById('sl-speed').addEventListener('input', e => {
+  simSpeed = parseFloat(e.target.value);
+  document.getElementById('cv-speed').textContent = simSpeed.toFixed(1);
+});
+
+document.getElementById('btn-pause').addEventListener('click', function() {
+  paused = !paused;
+  this.textContent = paused ? 'Resume' : 'Pause';
+  this.classList.toggle('active', paused);
+});
+
+document.getElementById('btn-clear').addEventListener('click', clearGrid);
+
+document.getElementById('btn-snapshot').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = sim.toDataURL('image/png');
+  a.download = 'wavelab-snapshot.png';
+  a.click();
+});
+
+document.getElementById('btn-add').addEventListener('click', () => {
+  const src = new Source(0.3 + Math.random() * 0.4, 0.3 + Math.random() * 0.4, 0.07, 1, 0);
+  src.color = SOURCE_COLORS[sources.length % SOURCE_COLORS.length];
+  sources.push(src);
+  renderSourceList();
+});
+
+document.getElementById('btn-remove').addEventListener('click', () => {
+  if (sources.length > 0) { sources.pop(); renderSourceList(); }
+});
+
+['wave','heat','plasma','bw'].forEach(id => {
+  document.getElementById('cm-' + id).addEventListener('click', function() {
+    colormap = id;
+    document.querySelectorAll('[id^="cm-"]').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+document.getElementById('pr-double').addEventListener('click', presetDouble);
+document.getElementById('pr-ring').addEventListener('click', presetRing);
+document.getElementById('pr-grid').addEventListener('click', presetGrid);
+document.getElementById('pr-line').addEventListener('click', presetLine);
+
+// ── Loop ───────────────────────────────────────────────────────────────────
+const STEPS_PER_FRAME = 3;
+let frameId;
+
+function loop() {
+  frameId = requestAnimationFrame(loop);
+  if (!paused) {
+    const steps = Math.ceil(simSpeed * STEPS_PER_FRAME);
+    for (let i = 0; i < steps; i++) {
+      stepWave();
+      simTime += 1;
+    }
+    document.getElementById('ts-t').textContent = (simTime / 60).toFixed(1);
+  }
+  render();
+}
+
+// ── Resize ─────────────────────────────────────────────────────────────────
+function resize() {
+  const rect = sim.getBoundingClientRect();
+  W = sim.width = rect.width;
+  H = sim.height = rect.height;
+  setupGrid();
+}
+
+window.addEventListener('resize', resize);
+
+// ── Start ──────────────────────────────────────────────────────────────────
+resize();
+presetDouble();
+loop();
+</script>
+</body>
+</html>

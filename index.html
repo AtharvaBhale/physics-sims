@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physics Simulations — Atharva Bhale</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #050810;
+    --card: #0a0f1e;
+    --border: rgba(100,150,255,0.15);
+    --accent: #4af;
+    --text: #b0c8e0;
+    --dim: #3a5070;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 60px 24px;
+    gap: 48px;
+  }
+  header { text-align: center; }
+  h1 {
+    font-family: 'Orbitron', monospace;
+    font-weight: 700;
+    font-size: 2rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 30px rgba(68,170,255,0.4);
+    margin-bottom: 10px;
+  }
+  .by { font-size: 0.75rem; color: var(--dim); letter-spacing: 0.15em; text-transform: uppercase; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    width: 100%;
+    max-width: 1000px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.2s, transform 0.2s;
+    display: flex;
+    flex-direction: column;
+  }
+  .card:hover {
+    border-color: var(--accent);
+    transform: translateY(-3px);
+  }
+  .card-preview {
+    height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    background: linear-gradient(135deg, #0a0f1e, #0d1530);
+  }
+  .card-body { padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .card-title { font-weight: 600; font-size: 1.1rem; color: var(--accent); }
+  .card-desc { font-size: 0.75rem; line-height: 1.7; color: var(--text); }
+  .card-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .tag {
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+  footer { font-size: 0.6rem; color: var(--dim); text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Physics Simulations</h1>
+  <div class="by">Built by Atharva Bhale</div>
+</header>
+
+<div class="grid">
+  <a class="card" href="double-pendulum.html">
+    <div class="card-preview">⚖️</div>
+    <div class="card-body">
+      <div class="card-title">Double Pendulum</div>
+      <div class="card-desc">Deterministic chaos via RK4 integration. Adjustable masses, lengths, gravity, and damping. Ghost pendula with tiny initial offsets reveal exponential Lyapunov divergence in real time.</div>
+      <div class="card-tags">
+        <span class="tag">RK4</span><span class="tag">Chaos</span><span class="tag">Lagrangian</span>
+      </div>
+    </div>
+  </a>
+
+  <a class="card" href="nbody-gravity.html">
+    <div class="card-preview">🌌</div>
+    <div class="card-body">
+      <div class="card-title">N-Body Gravity</div>
+      <div class="card-desc">Direct O(n²) gravitational simulation with softening. Solar system, binary stars, galaxy collision, and figure-8 three-body orbit presets. Zoom, pan, click to add bodies.</div>
+      <div class="card-tags">
+        <span class="tag">Gravity</span><span class="tag">Symplectic</span><span class="tag">Leapfrog</span>
+      </div>
+    </div>
+  </a>
+
+  <a class="card" href="wave-interference.html">
+    <div class="card-preview">〰️</div>
+    <div class="card-body">
+      <div class="card-title">Wave Interference</div>
+      <div class="card-desc">2D finite-difference wave equation with absorbing sponge boundaries. Up to 9+ coherent sources, adjustable frequency, amplitude, and phase. Multiple colormaps and real-time intensity profile.</div>
+      <div class="card-tags">
+        <span class="tag">FDTD</span><span class="tag">Huygens</span><span class="tag">Interference</span>
+      </div>
+    </div>
+  </a>
+</div>
+
+<footer>Interactive physics simulations — built with vanilla HTML/CSS/JavaScript</footer>
+</body>
+</html>

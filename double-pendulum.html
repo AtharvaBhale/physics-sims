@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Double Pendulum — Chaos Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital@0;1&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080a0f;
+    --panel: #0e1117;
+    --border: #1e2330;
+    --accent: #e8c547;
+    --accent2: #e05c5c;
+    --text: #c8cdd8;
+    --dim: #4a5060;
+    --trail1: rgba(232,197,71,0.7);
+    --trail2: rgba(224,92,92,0.7);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  header {
+    width: 100%;
+    padding: 18px 32px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 10;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.35rem;
+    color: var(--accent);
+    letter-spacing: 0.01em;
+  }
+
+  .subtitle {
+    font-size: 0.65rem;
+    color: var(--dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .badge {
+    margin-left: auto;
+    font-size: 0.6rem;
+    color: var(--dim);
+    letter-spacing: 0.08em;
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+
+  .main {
+    display: flex;
+    width: 100%;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  canvas {
+    flex: 1;
+    display: block;
+    cursor: crosshair;
+  }
+
+  .sidebar {
+    width: 220px;
+    min-width: 220px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    overflow-y: auto;
+  }
+
+  .section-label {
+    font-size: 0.55rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 10px;
+  }
+
+  .control-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.65rem;
+    color: var(--text);
+  }
+
+  .control-value {
+    color: var(--accent);
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2px;
+    background: var(--border);
+    outline: none;
+    border-radius: 1px;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: 2px solid var(--bg);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    flex: 1;
+    padding: 7px 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 2px;
+  }
+
+  button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  button.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .stat {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    border-radius: 2px;
+  }
+
+  .stat-name {
+    font-size: 0.5rem;
+    color: var(--dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+
+  .stat-val {
+    font-size: 0.75rem;
+    color: var(--accent);
+  }
+
+  .stat-val.red { color: var(--accent2); }
+
+  .chaos-meter {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+
+  .chaos-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.3s;
+    border-radius: 2px;
+  }
+
+  .tip {
+    font-size: 0.58rem;
+    color: var(--dim);
+    line-height: 1.6;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+    margin-top: auto;
+  }
+
+  .pendulum-count {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .count-btn {
+    flex: none;
+    padding: 4px 10px;
+    font-size: 0.6rem;
+  }
+
+  #ghost-toggle { min-width: 100%; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Double Pendulum</h1>
+  <span class="subtitle">Deterministic Chaos</span>
+  <span class="badge">RK4 Integration</span>
+</header>
+
+<div class="main">
+  <canvas id="c"></canvas>
+
+  <div class="sidebar">
+
+    <div>
+      <div class="section-label">Parameters</div>
+
+      <div class="control-row">
+        <div class="control-label"><span>Length 1</span><span class="control-value" id="l1v">1.0</span></div>
+        <input type="range" id="l1" min="0.3" max="1.5" step="0.05" value="1.0">
+      </div>
+      <div class="control-row">
+        <div class="control-label"><span>Length 2</span><span class="control-value" id="l2v">1.0</span></div>
+        <input type="range" id="l2" min="0.3" max="1.5" step="0.05" value="1.0">
+      </div>
+      <div class="control-row">
+        <div class="control-label"><span>Mass 1</span><span class="control-value" id="m1v">1.0</span></div>
+        <input type="range" id="m1" min="0.5" max="3.0" step="0.1" value="1.0">
+      </div>
+      <div class="control-row">
+        <div class="control-label"><span>Mass 2</span><span class="control-value" id="m2v">1.0</span></div>
+        <input type="range" id="m2" min="0.5" max="3.0" step="0.1" value="1.0">
+      </div>
+      <div class="control-row">
+        <div class="control-label"><span>Gravity</span><span class="control-value" id="gv">9.8</span></div>
+        <input type="range" id="g" min="1" max="20" step="0.2" value="9.8">
+      </div>
+      <div class="control-row">
+        <div class="control-label"><span>Damping</span><span class="control-value" id="dv">0.000</span></div>
+        <input type="range" id="damp" min="0" max="0.02" step="0.001" value="0">
+      </div>
+      <div class="control-row">
+        <div class="control-label"><span>Trail Length</span><span class="control-value" id="tv">800</span></div>
+        <input type="range" id="trail" min="50" max="2000" step="50" value="800">
+      </div>
+      <div class="control-row">
+        <div class="control-label"><span>Speed</span><span class="control-value" id="sv">1.0×</span></div>
+        <input type="range" id="speed" min="0.1" max="4" step="0.1" value="1.0">
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Ghost Pendula</div>
+      <div class="pendulum-count">
+        <button class="count-btn" id="g0">1</button>
+        <button class="count-btn active" id="g1">3</button>
+        <button class="count-btn" id="g2">6</button>
+        <button class="count-btn" id="g3">12</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Live State</div>
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-name">θ₁ (°)</div><div class="stat-val" id="s-t1">0</div></div>
+        <div class="stat"><div class="stat-name">θ₂ (°)</div><div class="stat-val red" id="s-t2">0</div></div>
+        <div class="stat"><div class="stat-name">ω₁</div><div class="stat-val" id="s-w1">0</div></div>
+        <div class="stat"><div class="stat-name">ω₂</div><div class="stat-val red" id="s-w2">0</div></div>
+        <div class="stat"><div class="stat-name">Energy</div><div class="stat-val" id="s-e">0</div></div>
+        <div class="stat"><div class="stat-name">t (s)</div><div class="stat-val" id="s-t">0</div></div>
+      </div>
+      <div style="margin-top:10px;">
+        <div class="stat-name" style="margin-bottom:6px;">Lyapunov divergence</div>
+        <div class="chaos-meter"><div class="chaos-fill" id="chaos-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Controls</div>
+      <div class="btn-row">
+        <button id="btn-pause">Pause</button>
+        <button id="btn-reset">Reset</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button id="btn-clear">Clear Trail</button>
+        <button id="ghost-toggle">Show Rods</button>
+      </div>
+    </div>
+
+    <div class="tip">
+      Drag the pivot point to reposition.<br>
+      Click anywhere on canvas to set initial angle.<br>
+      Ghost pendula start with ε=0.001 offset — watch chaos diverge.
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+// ── State ──────────────────────────────────────────────────────────────────
+let W, H, scale, ox, oy;
+
+let paused = false;
+let showRods = true;
+let ghostCount = 3;
+let trailMax = 800;
+let simTime = 0;
+let speed = 1.0;
+
+const params = { l1: 1.0, l2: 1.0, m1: 1.0, m2: 1.0, g: 9.8, damp: 0 };
+
+// Each pendulum: { th1, th2, w1, w2, trail: [{x,y}] }
+let pendula = [];
+
+function makePendulum(th1, th2, w1 = 0, w2 = 0) {
+  return { th1, th2, w1, w2, trail: [] };
+}
+
+function initPendula() {
+  pendula = [];
+  const base_th1 = Math.PI * 0.6;
+  const base_th2 = Math.PI * 0.4;
+  const eps = 0.001;
+  pendula.push(makePendulum(base_th1, base_th2));
+  for (let i = 1; i < ghostCount; i++) {
+    pendula.push(makePendulum(base_th1 + eps * i, base_th2, 0, 0));
+  }
+  simTime = 0;
+}
+
+// ── RK4 ───────────────────────────────────────────────────────────────────
+function derivatives(th1, th2, w1, w2) {
+  const { l1, l2, m1, m2, g, damp } = params;
+  const M = m1 + m2;
+  const d = th1 - th2;
+  const cd = Math.cos(d), sd = Math.sin(d);
+  const denom1 = (2 * M - m2 * Math.cos(2 * d));
+  const denom2 = denom1;
+
+  const alpha1 = (-g * (2 * M) * Math.sin(th1)
+    - m2 * g * Math.sin(th1 - 2 * th2)
+    - 2 * sd * m2 * (w2 * w2 * l2 + w1 * w1 * l1 * cd))
+    / (l1 * denom1) - damp * w1;
+
+  const alpha2 = (2 * sd * (w1 * w1 * l1 * M + g * M * Math.cos(th1) + w2 * w2 * l2 * m2 * cd))
+    / (l2 * denom2) - damp * w2;
+
+  return [w1, w2, alpha1, alpha2];
+}
+
+function rk4Step(p, dt) {
+  const { th1, th2, w1, w2 } = p;
+  const [k1a, k1b, k1c, k1d] = derivatives(th1, th2, w1, w2);
+  const [k2a, k2b, k2c, k2d] = derivatives(th1 + k1a * dt / 2, th2 + k1b * dt / 2, w1 + k1c * dt / 2, w2 + k1d * dt / 2);
+  const [k3a, k3b, k3c, k3d] = derivatives(th1 + k2a * dt / 2, th2 + k2b * dt / 2, w1 + k2c * dt / 2, w2 + k2d * dt / 2);
+  const [k4a, k4b, k4c, k4d] = derivatives(th1 + k3a * dt, th2 + k3b * dt, w1 + k3c * dt, w2 + k3d * dt);
+
+  p.th1 += (k1a + 2 * k2a + 2 * k3a + k4a) * dt / 6;
+  p.th2 += (k1b + 2 * k2b + 2 * k3b + k4b) * dt / 6;
+  p.w1  += (k1c + 2 * k2c + 2 * k3c + k4c) * dt / 6;
+  p.w2  += (k1d + 2 * k2d + 2 * k3d + k4d) * dt / 6;
+}
+
+// ── Physics → canvas coords ────────────────────────────────────────────────
+function getPositions(p) {
+  const x1 = ox + scale * params.l1 * Math.sin(p.th1);
+  const y1 = oy + scale * params.l1 * Math.cos(p.th1);
+  const x2 = x1 + scale * params.l2 * Math.sin(p.th2);
+  const y2 = y1 + scale * params.l2 * Math.cos(p.th2);
+  return { x1, y1, x2, y2 };
+}
+
+function energy(p) {
+  const { l1, l2, m1, m2, g } = params;
+  const { x1, y1, x2, y2 } = getPositions(p);
+  const h1 = -(y1 - oy) / scale;
+  const h2 = -(y2 - oy) / scale;
+  const ke = 0.5 * m1 * (p.w1 * p.w1 * l1 * l1) +
+             0.5 * m2 * ((p.w1 * l1 * Math.cos(p.th1) + p.w2 * l2 * Math.cos(p.th2)) ** 2 +
+                         (p.w1 * l1 * Math.sin(p.th1) + p.w2 * l2 * Math.sin(p.th2)) ** 2);
+  const pe = -m1 * g * l1 * Math.cos(p.th1) - m2 * g * (l1 * Math.cos(p.th1) + l2 * Math.cos(p.th2));
+  return ke + pe;
+}
+
+// ── Drawing ────────────────────────────────────────────────────────────────
+const COLORS = [
+  { rod: '#e8c547', bob1: '#e8c547', bob2: '#f0d875', trail: 'rgba(232,197,71,' },
+  { rod: '#e05c5c', bob1: '#e05c5c', bob2: '#eb8080', trail: 'rgba(224,92,92,' },
+  { rod: '#5cb8e0', bob1: '#5cb8e0', bob2: '#80cce8', trail: 'rgba(92,184,224,' },
+  { rod: '#8ce05c', bob1: '#8ce05c', bob2: '#aae880', trail: 'rgba(140,224,92,' },
+  { rod: '#c05ce0', bob1: '#c05ce0', bob2: '#d480e8', trail: 'rgba(192,92,224,' },
+  { rod: '#e0a05c', bob1: '#e0a05c', bob2: '#e8b880', trail: 'rgba(224,160,92,' },
+  { rod: '#5ce0c0', bob1: '#5ce0c0', bob2: '#80e8d4', trail: 'rgba(92,224,192,' },
+  { rod: '#e05c98', bob1: '#e05c98', bob2: '#e880b4', trail: 'rgba(224,92,152,' },
+  { rod: '#9ce05c', bob1: '#9ce05c', bob2: '#b4e880', trail: 'rgba(156,224,92,' },
+  { rod: '#5c7ce0', bob1: '#5c7ce0', bob2: '#8098e8', trail: 'rgba(92,124,224,' },
+  { rod: '#e0d45c', bob1: '#e0d45c', bob2: '#e8e080', trail: 'rgba(224,212,92,' },
+  { rod: '#e07c5c', bob1: '#e07c5c', bob2: '#e89880', trail: 'rgba(224,124,92,' },
+];
+
+function drawPendulum(p, idx, isPrimary) {
+  const c = COLORS[idx % COLORS.length];
+  const { x1, y1, x2, y2 } = getPositions(p);
+  const alpha = isPrimary ? 1 : 0.35;
+
+  // Trail
+  if (p.trail.length > 1) {
+    ctx.beginPath();
+    ctx.moveTo(p.trail[0].x, p.trail[0].y);
+    for (let i = 1; i < p.trail.length; i++) {
+      const t = i / p.trail.length;
+      ctx.lineTo(p.trail[i].x, p.trail[i].y);
+    }
+    ctx.strokeStyle = c.trail + (isPrimary ? 0.6 : 0.2) + ')';
+    ctx.lineWidth = isPrimary ? 1.5 : 0.8;
+    ctx.stroke();
+  }
+
+  if (!showRods && !isPrimary) return;
+
+  // Rods
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = c.rod;
+  ctx.lineWidth = isPrimary ? 2 : 1;
+  ctx.beginPath();
+  ctx.moveTo(ox, oy);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  // Bobs
+  const r1 = isPrimary ? 6 + params.m1 * 4 : 3;
+  const r2 = isPrimary ? 6 + params.m2 * 4 : 3;
+
+  ctx.beginPath();
+  ctx.arc(x1, y1, r1, 0, Math.PI * 2);
+  ctx.fillStyle = c.bob1;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(x2, y2, r2, 0, Math.PI * 2);
+  ctx.fillStyle = c.bob2;
+  ctx.fill();
+
+  ctx.globalAlpha = 1;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Background grid
+  ctx.strokeStyle = 'rgba(30,35,48,0.8)';
+  ctx.lineWidth = 1;
+  const gridSize = 40;
+  for (let x = 0; x < W; x += gridSize) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += gridSize) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  // Pivot
+  ctx.beginPath();
+  ctx.arc(ox, oy, 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#4a5060';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(ox, oy, 3, 0, Math.PI * 2);
+  ctx.fillStyle = '#8a8fa0';
+  ctx.fill();
+
+  // Draw ghost pendula first, then primary
+  for (let i = pendula.length - 1; i >= 1; i--) {
+    drawPendulum(pendula[i], i, false);
+  }
+  drawPendulum(pendula[0], 0, true);
+}
+
+// ── Simulation loop ────────────────────────────────────────────────────────
+let lastTime = null;
+const DT_PHYSICS = 0.002;
+let accumulator = 0;
+
+function loop(ts) {
+  if (!lastTime) lastTime = ts;
+  const elapsed = Math.min((ts - lastTime) / 1000, 0.05);
+  lastTime = ts;
+
+  if (!paused) {
+    accumulator += elapsed * speed;
+    while (accumulator >= DT_PHYSICS) {
+      for (const p of pendula) rk4Step(p, DT_PHYSICS);
+      simTime += DT_PHYSICS;
+      accumulator -= DT_PHYSICS;
+    }
+
+    for (const p of pendula) {
+      const { x2, y2 } = getPositions(p);
+      p.trail.push({ x: x2, y: y2 });
+      if (p.trail.length > trailMax) p.trail.shift();
+    }
+
+    updateStats();
+  }
+
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function updateStats() {
+  const p = pendula[0];
+  document.getElementById('s-t1').textContent = (p.th1 * 180 / Math.PI).toFixed(1);
+  document.getElementById('s-t2').textContent = (p.th2 * 180 / Math.PI).toFixed(1);
+  document.getElementById('s-w1').textContent = p.w1.toFixed(2);
+  document.getElementById('s-w2').textContent = p.w2.toFixed(2);
+  document.getElementById('s-e').textContent = energy(p).toFixed(2);
+  document.getElementById('s-t').textContent = simTime.toFixed(1);
+
+  // Chaos: divergence between primary and first ghost
+  let divergence = 0;
+  if (pendula.length > 1) {
+    const p2 = pendula[1];
+    divergence = Math.sqrt((p.th1 - p2.th1) ** 2 + (p.th2 - p2.th2) ** 2);
+  }
+  const chaosPct = Math.min(divergence / Math.PI * 100, 100);
+  document.getElementById('chaos-fill').style.width = chaosPct + '%';
+}
+
+// ── Resize ─────────────────────────────────────────────────────────────────
+function resize() {
+  const sidebar = document.querySelector('.sidebar');
+  W = canvas.width = canvas.offsetWidth;
+  H = canvas.height = canvas.offsetHeight;
+  scale = Math.min(W, H) * 0.28;
+  ox = W / 2;
+  oy = H * 0.28;
+}
+
+// ── Controls ───────────────────────────────────────────────────────────────
+function bindSlider(id, valId, key, fmt) {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    params[key] = parseFloat(el.value);
+    document.getElementById(valId).textContent = fmt ? fmt(el.value) : el.value;
+  });
+}
+
+bindSlider('l1', 'l1v', 'l1');
+bindSlider('l2', 'l2v', 'l2');
+bindSlider('m1', 'm1v', 'm1');
+bindSlider('m2', 'm2v', 'm2');
+bindSlider('g', 'gv', 'g');
+bindSlider('damp', 'dv', 'damp', v => parseFloat(v).toFixed(3));
+
+document.getElementById('trail').addEventListener('input', e => {
+  trailMax = parseInt(e.target.value);
+  document.getElementById('tv').textContent = e.target.value;
+});
+
+document.getElementById('speed').addEventListener('input', e => {
+  speed = parseFloat(e.target.value);
+  document.getElementById('sv').textContent = speed.toFixed(1) + '×';
+});
+
+document.getElementById('btn-pause').addEventListener('click', function() {
+  paused = !paused;
+  this.textContent = paused ? 'Resume' : 'Pause';
+  this.classList.toggle('active', paused);
+});
+
+document.getElementById('btn-reset').addEventListener('click', () => {
+  initPendula();
+});
+
+document.getElementById('btn-clear').addEventListener('click', () => {
+  for (const p of pendula) p.trail = [];
+});
+
+document.getElementById('ghost-toggle').addEventListener('click', function() {
+  showRods = !showRods;
+  this.textContent = showRods ? 'Hide Rods' : 'Show Rods';
+  this.classList.toggle('active', !showRods);
+});
+
+[0, 1, 2, 3].forEach(i => {
+  const counts = [1, 3, 6, 12];
+  document.getElementById('g' + i).addEventListener('click', function() {
+    ghostCount = counts[i];
+    document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    initPendula();
+  });
+});
+
+// Drag pivot
+let dragging = false;
+canvas.addEventListener('mousedown', e => {
+  const r = canvas.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (Math.hypot(mx - ox, my - oy) < 20) { dragging = true; }
+});
+canvas.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  const r = canvas.getBoundingClientRect();
+  ox = e.clientX - r.left;
+  oy = e.clientY - r.top;
+});
+canvas.addEventListener('mouseup', () => dragging = false);
+
+// ── Init ───────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => { resize(); });
+resize();
+initPendula();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

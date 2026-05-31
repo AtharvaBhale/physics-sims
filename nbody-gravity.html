@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>N-Body Gravity — Celestial Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #02030a;
+    --panel: rgba(4,8,20,0.92);
+    --border: rgba(60,100,200,0.2);
+    --accent: #4af;
+    --accent2: #fa4;
+    --text: #c0cce0;
+    --dim: #3a4860;
+    --glow: rgba(68,170,255,0.15);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 300;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    cursor: crosshair;
+  }
+
+  .hud {
+    position: fixed;
+    top: 16px; left: 16px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .title {
+    font-family: 'Orbitron', monospace;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 20px rgba(68,170,255,0.5);
+  }
+
+  .sub {
+    font-size: 0.65rem;
+    color: var(--dim);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .stats-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    backdrop-filter: blur(12px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    min-width: 200px;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .stat-label {
+    font-size: 0.52rem;
+    color: var(--dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .stat-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.8rem;
+    color: var(--accent);
+  }
+
+  .controls-panel {
+    position: fixed;
+    top: 16px; right: 16px;
+    z-index: 10;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 210px;
+  }
+
+  .ctrl-label {
+    font-size: 0.55rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+
+  .ctrl-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+
+  .ctrl-name {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.65rem;
+  }
+
+  .ctrl-val { color: var(--accent2); font-weight: 400; }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2px;
+    background: var(--dim);
+    outline: none;
+    border-radius: 1px;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(68,170,255,0.6);
+  }
+
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .btn-full { grid-column: 1 / -1; }
+
+  button {
+    padding: 7px 4px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.6rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 3px;
+  }
+
+  button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--glow);
+  }
+
+  button.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+
+  .scenario-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .scenario-btn {
+    width: 100%;
+    padding: 7px 10px;
+    text-align: left;
+    font-size: 0.6rem;
+  }
+
+  .energy-bar {
+    height: 3px;
+    background: var(--dim);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+
+  .energy-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.2s;
+  }
+
+  .tip {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.6rem;
+    color: var(--dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-align: center;
+    z-index: 10;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <div class="title-block">
+    <div class="title">N-Body</div>
+    <div class="sub">Gravitational Simulation</div>
+  </div>
+
+  <div class="stats-panel">
+    <div class="stat"><div class="stat-label">Bodies</div><div class="stat-value" id="s-n">0</div></div>
+    <div class="stat"><div class="stat-label">Time</div><div class="stat-value" id="s-t">0</div></div>
+    <div class="stat"><div class="stat-label">KE</div><div class="stat-value" id="s-ke">0</div></div>
+    <div class="stat"><div class="stat-label">PE</div><div class="stat-value" id="s-pe">0</div></div>
+    <div class="stat" style="grid-column:1/-1;">
+      <div class="stat-label">Total Energy</div>
+      <div class="stat-value" id="s-e">0</div>
+      <div class="energy-bar"><div class="energy-fill" id="e-fill" style="width:50%"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="controls-panel">
+  <div>
+    <div class="ctrl-label">Simulation</div>
+    <div class="ctrl-row">
+      <div class="ctrl-name"><span>G constant</span><span class="ctrl-val" id="v-G">500</span></div>
+      <input type="range" id="sl-G" min="50" max="2000" step="50" value="500">
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-name"><span>Softening ε</span><span class="ctrl-val" id="v-eps">10</span></div>
+      <input type="range" id="sl-eps" min="1" max="50" step="1" value="10">
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-name"><span>Trail length</span><span class="ctrl-val" id="v-trail">300</span></div>
+      <input type="range" id="sl-trail" min="0" max="1000" step="25" value="300">
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-name"><span>Speed</span><span class="ctrl-val" id="v-speed">1.0×</span></div>
+      <input type="range" id="sl-speed" min="0.1" max="5" step="0.1" value="1">
+    </div>
+  </div>
+
+  <div>
+    <div class="ctrl-label">Presets</div>
+    <div class="scenario-btns">
+      <button class="scenario-btn active" id="sc-solar">☀ Solar System</button>
+      <button class="scenario-btn" id="sc-binary">⊕ Binary Stars</button>
+      <button class="scenario-btn" id="sc-galaxy">✦ Galaxy Collision</button>
+      <button class="scenario-btn" id="sc-random">⁘ Random Cluster</button>
+      <button class="scenario-btn" id="sc-figure8">∞ Figure-8 Orbit</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="ctrl-label">View</div>
+    <div class="btn-grid">
+      <button id="btn-pause">Pause</button>
+      <button id="btn-clear">Clear Trails</button>
+      <button class="btn-full" id="btn-trails">Trails: On</button>
+    </div>
+  </div>
+</div>
+
+<div class="tip">Click canvas to add a body · Scroll to zoom · Drag to pan</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W = canvas.width = innerWidth;
+let H = canvas.height = innerHeight;
+
+let G = 500, eps = 10, trailLen = 300, simSpeed = 1.0;
+let showTrails = true;
+let paused = false;
+let simTime = 0;
+let camX = 0, camY = 0, zoom = 1;
+let initialEnergy = null;
+
+const DT = 0.016;
+
+class Body {
+  constructor(x, y, vx, vy, mass, color) {
+    this.x = x; this.y = y;
+    this.vx = vx; this.vy = vy;
+    this.mass = mass;
+    this.color = color;
+    this.trail = [];
+    this.r = Math.cbrt(mass) * 2.5;
+    this.ax = 0; this.ay = 0;
+  }
+}
+
+let bodies = [];
+
+// ── Scenarios ─────────────────────────────────────────────────────────────
+function solarSystem() {
+  bodies = [];
+  const cx = 0, cy = 0;
+  // Sun
+  bodies.push(new Body(cx, cy, 0, 0, 1000, '#fff8e0'));
+
+  const planets = [
+    { r: 80,  m: 2,   v: 80,  c: '#aaa' },
+    { r: 130, m: 5,   v: 65,  c: '#e0c88a' },
+    { r: 190, m: 8,   v: 52,  c: '#4af' },
+    { r: 250, m: 4,   v: 45,  c: '#e55' },
+    { r: 370, m: 40,  v: 36,  c: '#e8a060' },
+    { r: 490, m: 20,  v: 30,  c: '#d0c090' },
+    { r: 600, m: 10,  v: 26,  c: '#80e0f0' },
+    { r: 700, m: 10,  v: 23,  c: '#4468e0' },
+  ];
+
+  for (const p of planets) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.sqrt(G * 1000 / p.r) * (0.95 + Math.random() * 0.1);
+    bodies.push(new Body(
+      cx + p.r * Math.cos(angle),
+      cy + p.r * Math.sin(angle),
+      -speed * Math.sin(angle),
+       speed * Math.cos(angle),
+      p.m, p.c
+    ));
+  }
+  camX = 0; camY = 0; zoom = Math.min(W, H) / 1600;
+  simTime = 0; initialEnergy = null;
+}
+
+function binaryStars() {
+  bodies = [];
+  const M = 500, d = 150;
+  const v = Math.sqrt(G * M / (4 * d)) * 0.9;
+  bodies.push(new Body(-d, 0,  0,  v, M, '#ffddaa'));
+  bodies.push(new Body( d, 0,  0, -v, M, '#aaddff'));
+
+  // Planets orbiting barycenter
+  for (let i = 0; i < 5; i++) {
+    const r = 350 + i * 80;
+    const angle = (i / 5) * Math.PI * 2;
+    const speed = Math.sqrt(G * 2 * M / r) * 0.95;
+    bodies.push(new Body(
+      r * Math.cos(angle), r * Math.sin(angle),
+      -speed * Math.sin(angle), speed * Math.cos(angle),
+      3 + i * 2, `hsl(${180 + i * 40},60%,65%)`
+    ));
+  }
+  camX = 0; camY = 0; zoom = Math.min(W, H) / 1400;
+  simTime = 0; initialEnergy = null;
+}
+
+function galaxyCollision() {
+  bodies = [];
+  function makeGalaxy(cx, cy, vx, vy, n, M, dir) {
+    bodies.push(new Body(cx, cy, vx, vy, M, '#fffae0'));
+    for (let i = 0; i < n; i++) {
+      const r = 40 + Math.random() * 280;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.sqrt(G * M / r) * (0.8 + Math.random() * 0.4);
+      bodies.push(new Body(
+        cx + r * Math.cos(angle),
+        cy + r * Math.sin(angle),
+        vx + dir * (-speed * Math.sin(angle)),
+        vy + speed * Math.cos(angle),
+        1 + Math.random() * 3,
+        `hsl(${200 + Math.random() * 80},50%,70%)`
+      ));
+    }
+  }
+  makeGalaxy(-350, -80,  18, 5, 40, 800, 1);
+  makeGalaxy( 350,  80, -18, -5, 40, 800, -1);
+  camX = 0; camY = 0; zoom = Math.min(W, H) / 1800;
+  simTime = 0; initialEnergy = null;
+}
+
+function randomCluster() {
+  bodies = [];
+  for (let i = 0; i < 60; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = Math.random() * 300;
+    const m = 5 + Math.random() * 25;
+    const speed = (Math.random() - 0.5) * 30;
+    bodies.push(new Body(
+      r * Math.cos(angle), r * Math.sin(angle),
+      -speed * Math.sin(angle), speed * Math.cos(angle),
+      m, `hsl(${Math.random() * 360},60%,70%)`
+    ));
+  }
+  camX = 0; camY = 0; zoom = Math.min(W, H) / 1200;
+  simTime = 0; initialEnergy = null;
+}
+
+function figure8() {
+  bodies = [];
+  // Chenciner-Montgomery figure-8 solution
+  const scale = 150;
+  const vscale = 1.0;
+  // Positions at t=0
+  const x0 = [0.97000436, -0.97000436, 0] .map(v => v * scale);
+  const y0 = [-0.24308753, 0.24308753, 0] .map(v => v * scale);
+  const vx0 = [0.93240737/2, 0.93240737/2, -0.93240737].map(v => v * vscale * 60);
+  const vy0 = [0.86473146/2, 0.86473146/2, -0.86473146].map(v => v * vscale * 60);
+  const colors = ['#ffcc44', '#44ccff', '#ff6688'];
+  for (let i = 0; i < 3; i++) {
+    bodies.push(new Body(x0[i], y0[i], vx0[i], vy0[i], 20, colors[i]));
+  }
+  camX = 0; camY = 0; zoom = Math.min(W, H) / 700;
+  simTime = 0; initialEnergy = null;
+}
+
+// ── Physics ────────────────────────────────────────────────────────────────
+function computeForces() {
+  for (const b of bodies) { b.ax = 0; b.ay = 0; }
+  for (let i = 0; i < bodies.length; i++) {
+    for (let j = i + 1; j < bodies.length; j++) {
+      const a = bodies[i], b = bodies[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const dist2 = dx * dx + dy * dy + eps * eps;
+      const dist = Math.sqrt(dist2);
+      const f = G / dist2;
+      const fx = f * dx / dist, fy = f * dy / dist;
+      a.ax += b.mass * fx; a.ay += b.mass * fy;
+      b.ax -= a.mass * fx; b.ay -= a.mass * fy;
+    }
+  }
+}
+
+function integrate(dt) {
+  computeForces();
+  for (const b of bodies) {
+    b.vx += b.ax * dt;
+    b.vy += b.ay * dt;
+    b.x  += b.vx * dt;
+    b.y  += b.vy * dt;
+  }
+}
+
+function totalEnergy() {
+  let ke = 0, pe = 0;
+  for (const b of bodies) ke += 0.5 * b.mass * (b.vx**2 + b.vy**2);
+  for (let i = 0; i < bodies.length; i++) {
+    for (let j = i + 1; j < bodies.length; j++) {
+      const dx = bodies[j].x - bodies[i].x, dy = bodies[j].y - bodies[i].y;
+      const d = Math.sqrt(dx*dx + dy*dy + eps*eps);
+      pe -= G * bodies[i].mass * bodies[j].mass / d;
+    }
+  }
+  return { ke, pe, total: ke + pe };
+}
+
+// ── Rendering ──────────────────────────────────────────────────────────────
+function worldToScreen(x, y) {
+  return [
+    W/2 + (x - camX) * zoom,
+    H/2 + (y - camY) * zoom,
+  ];
+}
+
+function screenToWorld(sx, sy) {
+  return [(sx - W/2) / zoom + camX, (sy - H/2) / zoom + camY];
+}
+
+let frameCount = 0;
+
+function draw() {
+  // Fade background for trail effect
+  ctx.fillStyle = showTrails ? 'rgba(2,3,10,0.18)' : 'rgba(2,3,10,1)';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+
+  for (const b of bodies) {
+    const [sx, sy] = worldToScreen(b.x, b.y);
+
+    // Trail
+    if (showTrails && b.trail.length > 1) {
+      ctx.beginPath();
+      const [tx0, ty0] = worldToScreen(b.trail[0].x, b.trail[0].y);
+      ctx.moveTo(tx0, ty0);
+      for (let i = 1; i < b.trail.length; i++) {
+        const [tx, ty] = worldToScreen(b.trail[i].x, b.trail[i].y);
+        ctx.lineTo(tx, ty);
+      }
+      ctx.strokeStyle = b.color;
+      ctx.globalAlpha = 0.3;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Glow
+    const r = Math.max(b.r * zoom, 2);
+    const grd = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 3);
+    grd.addColorStop(0, b.color + 'cc');
+    grd.addColorStop(0.4, b.color + '44');
+    grd.addColorStop(1, 'transparent');
+    ctx.beginPath();
+    ctx.arc(sx, sy, r * 3, 0, Math.PI * 2);
+    ctx.fillStyle = grd;
+    ctx.fill();
+
+    // Body
+    ctx.beginPath();
+    ctx.arc(sx, sy, Math.max(r, 1.5), 0, Math.PI * 2);
+    ctx.fillStyle = b.color;
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// ── Main loop ──────────────────────────────────────────────────────────────
+let lastTs = null;
+const STEPS_PER_FRAME = 4;
+
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  lastTs = ts;
+  requestAnimationFrame(loop);
+
+  if (!paused) {
+    const steps = Math.ceil(simSpeed * STEPS_PER_FRAME);
+    const dt = DT * simSpeed / steps;
+    for (let s = 0; s < steps; s++) integrate(dt);
+    simTime += DT * simSpeed;
+
+    for (const b of bodies) {
+      b.trail.push({ x: b.x, y: b.y });
+      if (b.trail.length > trailLen) b.trail.shift();
+    }
+
+    frameCount++;
+    if (frameCount % 6 === 0) updateStats();
+  }
+
+  draw();
+}
+
+function updateStats() {
+  document.getElementById('s-n').textContent = bodies.length;
+  document.getElementById('s-t').textContent = simTime.toFixed(0) + 's';
+  const { ke, pe, total } = totalEnergy();
+  document.getElementById('s-ke').textContent = ke.toFixed(0);
+  document.getElementById('s-pe').textContent = pe.toFixed(0);
+  document.getElementById('s-e').textContent = total.toFixed(0);
+  if (initialEnergy === null && Math.abs(total) > 0) initialEnergy = Math.abs(total);
+  if (initialEnergy) {
+    const pct = Math.min(Math.abs(total) / initialEnergy * 50, 100);
+    document.getElementById('e-fill').style.width = pct + '%';
+  }
+}
+
+// ── Input ──────────────────────────────────────────────────────────────────
+function bindSlider(id, valId, setter, fmt) {
+  document.getElementById(id).addEventListener('input', e => {
+    const v = parseFloat(e.target.value);
+    setter(v);
+    document.getElementById(valId).textContent = fmt ? fmt(v) : v;
+  });
+}
+
+bindSlider('sl-G', 'v-G', v => G = v);
+bindSlider('sl-eps', 'v-eps', v => eps = v);
+bindSlider('sl-trail', 'v-trail', v => trailLen = v);
+bindSlider('sl-speed', 'v-speed', v => simSpeed = v, v => v.toFixed(1) + '×');
+
+document.getElementById('btn-pause').addEventListener('click', function() {
+  paused = !paused;
+  this.textContent = paused ? 'Resume' : 'Pause';
+  this.classList.toggle('active', paused);
+});
+
+document.getElementById('btn-clear').addEventListener('click', () => {
+  for (const b of bodies) b.trail = [];
+  ctx.fillStyle = 'rgba(2,3,10,1)';
+  ctx.fillRect(0, 0, W, H);
+});
+
+document.getElementById('btn-trails').addEventListener('click', function() {
+  showTrails = !showTrails;
+  this.textContent = 'Trails: ' + (showTrails ? 'On' : 'Off');
+  this.classList.toggle('active', !showTrails);
+});
+
+const scenarios = [
+  ['sc-solar', solarSystem],
+  ['sc-binary', binaryStars],
+  ['sc-galaxy', galaxyCollision],
+  ['sc-random', randomCluster],
+  ['sc-figure8', figure8],
+];
+scenarios.forEach(([id, fn]) => {
+  document.getElementById(id).addEventListener('click', function() {
+    document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    fn();
+  });
+});
+
+// Click to add body
+canvas.addEventListener('click', e => {
+  if (e.target !== canvas) return;
+  const [wx, wy] = screenToWorld(e.clientX, e.clientY);
+  const m = 15 + Math.random() * 20;
+  bodies.push(new Body(wx, wy, (Math.random()-0.5)*40, (Math.random()-0.5)*40, m,
+    `hsl(${Math.random()*360},60%,70%)`));
+});
+
+// Pan
+let panning = false, panStart = null;
+canvas.addEventListener('mousedown', e => {
+  if (e.button === 1 || (e.button === 0 && e.altKey)) {
+    panning = true;
+    panStart = { x: e.clientX, y: e.clientY, cx: camX, cy: camY };
+  }
+});
+window.addEventListener('mousemove', e => {
+  if (!panning) return;
+  camX = panStart.cx - (e.clientX - panStart.x) / zoom;
+  camY = panStart.cy - (e.clientY - panStart.y) / zoom;
+});
+window.addEventListener('mouseup', () => panning = false);
+
+// Scroll to zoom
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 0.9 : 1.1;
+  zoom *= factor;
+  zoom = Math.max(0.05, Math.min(zoom, 20));
+}, { passive: false });
+
+window.addEventListener('resize', () => {
+  W = canvas.width = innerWidth;
+  H = canvas.height = innerHeight;
+});
+
+// ── Start ──────────────────────────────────────────────────────────────────
+solarSystem();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
